@@ -1,38 +1,48 @@
 {
   "id": "rolltable-from-sidebar",
   "title": "Roll Table from Sidebar and Journal",
-  "description": "This module allows rolling random tables conveniently from the sidebar, compendium folders or when right clicking a table link in a Journal.",
-  "version": "1.5.0",
-  "author": "JeansenVaars#2857",
+  "description": "This module allows rolling random tables conveniently from the sidebar, compendium folders or when right clicking a table link in a Journal. Originally developed by U~Man, continued by Saif Addin Ellafi, latest changes by Ringelpiez.",
+  "version": "1.6.0",
   "authors": [
+    {
+      "name": "U~Man"
+    },
     {
       "name": "Saif Addin Ellafi",
       "discord": "JeansenVaars#2857",
-      "ko-fi": "https://ko-fi.com/jeansenvaars"
+      "url": "https://github.com/saif-ellafi" 
     },
     {
-      "name": "U~Man"
+      "name": "Ringelpiez",
+      "url": "https://github.com/Ringelpiez"
     }
   ],
   "scripts": [],
-  "esmodules": ["rolltable.js"],
-  "styles": ["rolltable.css"],
+  "esmodules": [
+    "rolltable.js"
+  ],
+  "styles": [
+    "rolltable.css"
+  ],
   "packs": [],
   "languages": [
     {
       "lang": "en",
       "name": "English",
       "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
     }
   ],
-  "url": "https://github.com/saif-ellafi/foundryvtt-rolltable-from-sidebar.git",
-  "manifest": "https://github.com/saif-ellafi/foundryvtt-rolltable-from-sidebar/releases/latest/download/module.json",
-  "download": "https://github.com/saif-ellafi/foundryvtt-rolltable-from-sidebar/releases/download/1.5.0/rolltable-from-sidebar_1.5.0.zip",
-  "changelog": "https://github.com/saif-ellafi/foundryvtt-rolltable-from-sidebar/blob/master/CHANGELOG.md",
+  "url": "https://github.com/Ringelpiez/foundryvtt-rolltable-from-sidebar",
+  "manifest": "https://github.com/Ringelpiez/foundryvtt-rolltable-from-sidebar/releases/latest/download/module.json",
+  "download": "https://github.com/Ringelpiez/foundryvtt-rolltable-from-sidebar/releases/download/1.6.0/rolltable-from-sidebar_1.6.0.zip",
+  "changelog": "https://github.com/Ringelpiez/foundryvtt-rolltable-from-sidebar/blob/master/CHANGELOG.md",
   "compatibility": {
-    "minimum": "10",
-    "verified": "12.325",
-    "maximum": "12"
-  },
-  "minimumCoreVersion": "10"
+    "minimum": "13",
+    "verified": "14"
+  }
 }

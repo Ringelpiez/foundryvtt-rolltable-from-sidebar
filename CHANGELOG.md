@@ -1,3 +1,9 @@
+# 1.6.0
+* Support Foundry V13 and V14 (ApplicationV2)
+* Fixed right-click rolling on table links in journals
+* Folder warning uses DialogV2
+* Requires Foundry V13 or newer
+
 # 1.5.0
 * Support Foundry V12
 

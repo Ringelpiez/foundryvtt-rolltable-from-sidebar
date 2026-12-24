@@ -1,114 +1,104 @@
-Hooks.on("renderRollTableDirectory", (rolltables, html, data) => {
-    const tables = html.find(".directory-item.document")
-    tables.each((k) => {
-        let rollIcon = document.createElement("a");
-        enrichRollTableSidebar(rollIcon, tables, k);
-        rollIcon.addEventListener("click", rollTableFromSidebar)
-    });
-    const folders = html.find(".folder-header")
-    folders.each((k) => {
-        let rollIcon = document.createElement("a");
-        enrichRollTableSidebar(rollIcon, folders, k);
-        rollIcon.addEventListener("click", rollTableFromFolder)
-    });
+const WARNING_THRESHOLD = 5;
+const boundElements = new WeakSet();
+
+/* -------- Sidebar and compendium -------- */
+
+Hooks.on("renderRollTableDirectory", (app, html) => {
+    const root = toElement(html);
+    if (!root) return;
+
+    for (const entry of root.querySelectorAll(".directory-item[data-entry-id]")) {
+        addRollIcon(entry, () => drawWorldTable(entry.dataset.entryId));
+    }
+
+    for (const header of root.querySelectorAll(".directory-item.folder > .folder-header")) {
+        const folderId = header.parentElement.dataset.folderId;
+        addRollIcon(header, () => drawFolder(folderId));
+    }
 });
 
-Hooks.on("renderCompendium", (rolltables, html, data) => {
-    if (data.collection.metadata.type !== 'RollTable')
-        return;
-    const tables = html.find(".directory-item.document")
-    tables.each((k) => {
-        let rollIcon = document.createElement("a");
-        enrichRollTableSidebar(rollIcon, tables, k);
-        rollIcon.addEventListener("click", (event) => rollTableFromCompendium(event, `${data.collection.metadata.packageName}.${data.collection.metadata.name}`))
-    });
-});
+Hooks.on("renderCompendium", (app, html) => {
+    const pack = app.collection;
+    if (pack?.metadata?.type !== "RollTable") return;
 
-// Monk's Enhanced Journal Hook
-Hooks.on('activateControls', (jn) => {
-    const name = jn.constructor.name;
-    if (name !== 'EnhancedJournal')
-        return;
-    jn.element.find(".content-link").contextmenu((elem) => {
-        linkContextDraw(elem.currentTarget);
-    });
-});
-
-Hooks.on('renderJournalTextPageSheet', (jn, element) => {
-    const name = jn.constructor.name;
-    // Consider support for OneJournal GMScreen and Monks Enhanced Journal
-    if (!['JournalTextPageSheet'].includes(name))
-        return;
-    element.find(".content-link").contextmenu((elem) => {
-        linkContextDraw(elem.currentTarget);
-    });
-})
-
-function linkContextDraw(target) {
-    if (target.getAttribute('data-pack')) {
-        const pack = game.packs.get(target.getAttribute('data-pack'));
-        if (pack?.metadata.type === 'RollTable') {
-            pack.getDocuments().then(contents => {
-                contents.find(t => t.id === target.getAttribute('data-id')).draw();
-            })
-        }
-    } else if (target.getAttribute('data-type') === 'RollTable')
-        game.tables.contents.find(t => t.id === target.getAttribute('data-id')).draw();
-}
-
-function enrichRollTableSidebar(rollIcon, tables, k) {
-    rollIcon.classList.add("roll-table");
-    rollIcon.setAttribute("data-action", "roll-table");
-    rollIcon.setAttribute("title", game.i18n.localize("RollTableFromSidebar.Roll"));
-    let die = document.createElement("i");
-    die.classList.add("fas");
-    die.classList.add("fa-dice");
-    rollIcon.appendChild(die);
-    tables[k].appendChild(rollIcon);
-}
-
-function rollTableFromSidebar(event) {
-    const tableId = event.currentTarget.parentElement.dataset["documentId"];
-    const table = game.tables.get(tableId);
-    table.draw();
-}
-
-function rollTableFromCompendium(event, pack) {
-    const tableId = event.currentTarget.parentElement.dataset["documentId"];
-    game.packs.get(pack).getDocument(tableId).then(table => {
-        table.draw();
-    })
-}
-
-function rollTableFromFolder(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    let fid = event.target.parentElement.parentElement.parentElement.dataset.folderId;
-    let tables = game.tables.contents.filter(t => t.folder?.id === fid);
-    if (tables.length > 5) {
-        let dialog = new Dialog({
-            title: 'Warning',
-            content: `<div>${game.i18n.localize("RollTableFromSidebar.Warning")}</div>`,
-            buttons: {
-                confirm: {
-                    label: 'OK',
-                    callback: () => {
-                        tables.forEach(t => {
-                            t.draw();
-                        });
-                    }
-                },
-                cancel: {
-                    label: game.i18n.localize("RollTableFromSidebar.Cancel"),
-                    callback: () => {}
-                },
-            },
-            default: 'cancel'
-        });
-        dialog.render(true);
-    } else {
-        tables.forEach(t => {
-            t.draw();
+    for (const entry of toElement(html)?.querySelectorAll(".directory-item[data-entry-id]") ?? []) {
+        addRollIcon(entry, async () => {
+            const table = await pack.getDocument(entry.dataset.entryId);
+            await table?.draw();
         });
     }
+});
+
+/* -------- Journals: right click on a table link -------- */
+
+Hooks.on("renderJournalEntrySheet", (app) => bindContextDraw(app.element));
+
+// Monk's Enhanced Journal
+Hooks.on("activateControls", (app) => {
+    if (app.constructor.name === "EnhancedJournal") bindContextDraw(app.element);
+});
+
+function bindContextDraw(html) {
+    const root = toElement(html);
+    // One delegated listener per window: it survives re-renders and page changes
+    if (!root || boundElements.has(root)) return;
+    boundElements.add(root);
+    root.addEventListener("contextmenu", onLinkContextMenu);
+}
+
+async function onLinkContextMenu(event) {
+    const link = event.target.closest("a.content-link[data-uuid]");
+    if (!link) return;
+    const { type, pack, uuid } = link.dataset;
+    if (type !== "RollTable" && game.packs.get(pack)?.metadata.type !== "RollTable") return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const table = await fromUuid(uuid);
+    if (table?.documentName === "RollTable") await table.draw();
+}
+
+/* -------- Helpers -------- */
+
+// Accepts an HTMLElement (ApplicationV2) as well as a jQuery object (legacy sheets)
+function toElement(html) {
+    return html instanceof HTMLElement ? html : html?.[0];
+}
+
+function addRollIcon(parent, onClick) {
+    if (parent.querySelector(":scope > .roll-table")) return;
+
+    const icon = document.createElement("a");
+    icon.classList.add("roll-table");
+    icon.dataset.tooltip = "RollTableFromSidebar.Roll";
+    icon.setAttribute("aria-label", game.i18n.localize("RollTableFromSidebar.Roll"));
+    icon.innerHTML = '<i class="fa-solid fa-dice" inert></i>';
+    icon.addEventListener("click", (event) => {
+        // Keep the click from opening the table or toggling the folder
+        event.preventDefault();
+        event.stopPropagation();
+        onClick();
+    });
+    parent.appendChild(icon);
+}
+
+async function drawWorldTable(tableId) {
+    await game.tables.get(tableId)?.draw();
+}
+
+async function drawFolder(folderId) {
+    const tables = game.tables.contents.filter((t) => t.folder?.id === folderId);
+
+    if (tables.length > WARNING_THRESHOLD) {
+        const proceed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: "RollTableFromSidebar.WarningTitle" },
+            content: `<p>${game.i18n.localize("RollTableFromSidebar.Warning")}</p>`,
+            yes: { label: "OK" },
+            no: { label: "RollTableFromSidebar.Cancel", default: true },
+            rejectClose: false
+        });
+        if (!proceed) return;
+    }
+
+    for (const table of tables) await table.draw();
 }
